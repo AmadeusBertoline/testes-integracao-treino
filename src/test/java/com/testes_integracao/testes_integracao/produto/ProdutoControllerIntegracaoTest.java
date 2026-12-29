@@ -1,6 +1,7 @@
 package com.testes_integracao.testes_integracao.produto;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -111,7 +112,7 @@ class ProdutoControllerIntegracaoTest {
 
         @Test
         @DisplayName("GET /produtos deve retornar 200 e lista vazia quando não houver produtos")
-        void deveRetornarListaVaziaQuandoNaoHouverProdutos() throws Exception {
+        void deveRetornar200ListaVaziaQuandoNaoHouverProdutos() throws Exception {
                 // ARRANGE
                 // nothing
 
@@ -124,7 +125,7 @@ class ProdutoControllerIntegracaoTest {
 
         @Test
         @DisplayName("GET /produtos deve retornar 200 e lista com 3 produtos")
-        void deveRetornarTresProdutosAoFazerGet() throws Exception {
+        void deveRetornar200TresProdutosAoFazerGet() throws Exception {
                 // ARRANGE
                 produtoRepository.save(new Produto("Mouse", new BigDecimal("50.00"), 50));
                 produtoRepository.save(new Produto("Teclado", new BigDecimal("50.00"), 50));
@@ -188,5 +189,21 @@ class ProdutoControllerIntegracaoTest {
                 assertThat(atualizado.getPreco()).isEqualByComparingTo(new BigDecimal("70.00"));
                 assertThat(atualizado.getNome()).isEqualTo("Mouse Gamer");
                 assertThat(atualizado.getQuantidade()).isEqualByComparingTo(100);
+        }
+
+        @Test
+        @DisplayName("Deve deletar um produto existente, retornar 204 e banco vazio")
+        void deveDeletarProdutoRetorna204() throws Exception {
+                // ARRANGE
+                Produto salvo = produtoRepository.save(new Produto("Mouse", new BigDecimal("50.00"), 50));
+
+                // ACT + ASSERT
+                mockMvc.perform(delete("/produtos/" + salvo.getId()))
+                                .andExpect(status().isNoContent());
+
+                // ASSERT DATABASE
+                List<Produto> banco = produtoRepository.findAll();
+
+                assertThat(banco).isEmpty();
         }
 }
