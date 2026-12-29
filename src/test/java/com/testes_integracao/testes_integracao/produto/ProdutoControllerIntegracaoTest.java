@@ -3,6 +3,7 @@ package com.testes_integracao.testes_integracao.produto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -43,6 +44,8 @@ class ProdutoControllerIntegracaoTest {
         void limparBanco() {
                 produtoRepository.deleteAll();
         }
+
+        // HAPPY PATH
 
         @Test
         @DisplayName("Deve criar um produto válido com sucesso")
@@ -138,18 +141,52 @@ class ProdutoControllerIntegracaoTest {
         @DisplayName("Deve retornar um produto com 200 e conferir os campos ao fazer GET")
         void deveRetornar200EconferirCampos() throws Exception {
                 // ARRANGE
-                produtoRepository.save(new Produto("Mouse", new BigDecimal("50.00"), 50));
-
-                List<Produto> produtos = produtoRepository.findAll();
-                Produto banco = produtos.get(0);
+                Produto banco = produtoRepository.save(new Produto("Mouse", new BigDecimal("50.00"), 50));
 
                 // ACT + ASSERT
-                mockMvc.perform(get("/produtos/" + banco.getId()))
+                MvcResult resultado = mockMvc.perform(get("/produtos/" + banco.getId()))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.id").value(banco.getId()))
                                 .andExpect(jsonPath("$.nome").value(banco.getNome()))
-                                .andExpect(jsonPath("$.preco").value(banco.getPreco()))
-                                .andExpect(jsonPath("$.quantidade").value(banco.getQuantidade()));
+                                .andExpect(jsonPath("$.quantidade").value(banco.getQuantidade()))
+                                .andReturn();
+
+                Produto produtoRetornado = objectMapper.readValue(resultado.getResponse().getContentAsString(),
+                                Produto.class);
+                assertThat(produtoRetornado.getPreco()).isEqualByComparingTo(banco.getPreco());
         }
 
+        @Test
+        @DisplayName("Deve atualizar produto existente e retornar 200")
+        void deveAtualizarProdutoExistenteRetorna200() throws Exception {
+                // ARRANGE
+                Produto salvo = produtoRepository.save(new Produto("Mouse", new BigDecimal("50.00"), 50));
+                String json = """
+                                        {
+                                        "nome":"Mouse Gamer",
+                                        "preco":70.00,
+                                        "quantidade":100
+                                        }
+                                """;
+
+                // ACT + ASSERT
+                MvcResult resultado = mockMvc.perform(put("/produtos/" + salvo.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(status().isOk())
+                                .andReturn();
+
+                // ASSERT DATABASE
+                Produto atualizado = produtoRepository.findById(salvo.getId())
+                                .orElseThrow();
+                Produto retornado = objectMapper.readValue(resultado.getResponse().getContentAsString(), Produto.class);
+
+                assertThat(retornado.getPreco()).isEqualByComparingTo(new BigDecimal("70.00"));
+                assertThat(retornado.getNome()).isEqualTo("Mouse Gamer");
+                assertThat(retornado.getQuantidade()).isEqualByComparingTo(100);
+
+                assertThat(atualizado.getPreco()).isEqualByComparingTo(new BigDecimal("70.00"));
+                assertThat(atualizado.getNome()).isEqualTo("Mouse Gamer");
+                assertThat(atualizado.getQuantidade()).isEqualByComparingTo(100);
+        }
 }
