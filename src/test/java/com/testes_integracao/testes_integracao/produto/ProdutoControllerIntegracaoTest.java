@@ -206,4 +206,18 @@ class ProdutoControllerIntegracaoTest {
 
                 assertThat(banco).isEmpty();
         }
+
+        // SAD PATH (CENÁRIOS DE ERRO)
+        @Test
+        @DisplayName("Deve retornar recurso não encontrado 404")
+        void deveRetornarRecursoNaoEncontrado404() throws Exception {
+                // ARRANGE
+                // DESNECESSÁRIO
+
+                // ACT + ASSERT
+                mockMvc.perform(get("/produtos/999999"))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.erro").value("Produto com id 999999 não encontrado"));
+
+        }
 }
