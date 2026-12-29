@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.util.List;
+
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import org.junit.jupiter.api.BeforeEach;
@@ -207,9 +208,9 @@ class ProdutoControllerIntegracaoTest {
                 assertThat(banco).isEmpty();
         }
 
-        // SAD PATH (CENÁRIOS DE ERRO)
+        // SAD PATH 404
         @Test
-        @DisplayName("Deve retornar recurso não encontrado 404")
+        @DisplayName("Deve retornar 404 ao buscar produto inexistente")
         void deveRetornarRecursoNaoEncontrado404() throws Exception {
                 // ARRANGE
                 // DESNECESSÁRIO
@@ -219,5 +220,40 @@ class ProdutoControllerIntegracaoTest {
                                 .andExpect(status().isNotFound())
                                 .andExpect(jsonPath("$.erro").value("Produto com id 999999 não encontrado"));
 
+        }
+
+        @Test
+        @DisplayName("Deve retornar 404 ao fazer PUT em produto inexistente com dados válidos")
+        void deveRetornar404PutProdutoInexistente() throws Exception {
+                // ARRANGE
+                String json = """
+                                        {
+                                        "nome":"Mouse Gamer",
+                                        "preco":70.00,
+                                        "quantidade":100
+                                        }
+                                """;
+
+                // ACT + ASSERT
+                mockMvc.perform(put("/produtos/999999").contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.erro").value("Produto com id 999999 não encontrado"));
+
+                // ASSERT DATABASE
+                List<Produto> banco = produtoRepository.findAll();
+                assertThat(banco).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Deve retornar 404 ao fazer DELETE em produto inexistente")
+        void deveRetornar404DeleteProdutoInexiste() throws Exception {
+                // ARRANGE
+                // DESNECESSÁRIO
+
+                // ACT + ASSERT
+                mockMvc.perform(delete("/produtos/999999"))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.erro").value("Produto com id 999999 não encontrado"));
         }
 }
